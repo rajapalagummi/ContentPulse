@@ -9,3 +9,4 @@ mlruns.db
 .DS_Store
 .pytest_cache/
 mlruns/
+run_log.txt

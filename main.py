@@ -1,14 +1,3 @@
-"""
-ContentPulse — Main Pipeline Orchestrator
-Part 1: Content diversity → 7-day return rate causal analysis
-Part 2: Cross-platform podcast signal comparison
-
-Usage:
-    python main.py --mode demo      # Quick demo (200 users, 90 days)
-    python main.py --mode full      # Full pipeline (1000 users, 365 days)
-    python main.py --mode api       # Start dashboard server only
-    python main.py --mode results   # Print saved results
-"""
 import os
 import json
 import logging
@@ -43,9 +32,9 @@ def run_demo():
         "n_users": int(sessions["user_id"].nunique()),
         "avg_entropy": round(float(sessions["genre_entropy"].mean()), 4),
         "median_entropy": round(float(sessions["genre_entropy"].median()), 4),
-        "overall_return_rate": round(float(sessions["returned_7day"].mean()), 4),
-        "high_diversity_return_rate": round(float(sessions[sessions["high_diversity"] == 1]["returned_7day"].mean()), 4),
-        "low_diversity_return_rate": round(float(sessions[sessions["high_diversity"] == 0]["returned_7day"].mean()), 4),
+        "overall_return_rate": round(float(sessions["returned_3day"].mean()), 4),
+        "high_diversity_return_rate": round(float(sessions[sessions["high_diversity"] == 1]["returned_3day"].mean()), 4),
+        "low_diversity_return_rate": round(float(sessions[sessions["high_diversity"] == 0]["returned_3day"].mean()), 4),
     }
     logger.info(f"Overall return rate: {session_stats['overall_return_rate']:.4f}")
     logger.info(f"High diversity return rate: {session_stats['high_diversity_return_rate']:.4f}")
@@ -93,7 +82,7 @@ def run_demo():
 
 def main():
     parser = argparse.ArgumentParser(description="ContentPulse Pipeline")
-    parser.add_argument("--mode", choices=["demo", "full", "api", "results"],
+    parser.add_argument("--mode", choices=["demo", "full", "api", "results", "nullsim"],
                         default="demo")
     args = parser.parse_args()
 
@@ -108,6 +97,14 @@ def main():
         print(f"HDI: [{bay.get('hdi_lower')}, {bay.get('hdi_upper')}]")
         print(f"High diversity return rate: {results['session_stats']['high_diversity_return_rate']}")
         print(f"Low diversity return rate: {results['session_stats']['low_diversity_return_rate']}")
+
+    elif args.mode == "nullsim":
+        from analysis.causal.null_simulation import run_null_simulation
+        summary = run_null_simulation()
+        print("\n=== Null Simulation (true effect = 0) ===")
+        print(f"Seeds: {summary['n_seeds']}")
+        for method, rate in summary["false_positive_rate"].items():
+            print(f"{method} false positive rate: {rate:.1%} | mean |estimate|: {summary['mean_abs_estimate'][method]}")
 
     elif args.mode == "api":
         import uvicorn

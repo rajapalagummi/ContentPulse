@@ -50,27 +50,27 @@
     "fingerprint": [
       {
         "platform": "apple",
-        "content_volume": 0.9411764705882353,
-        "engagement": 0.0,
-        "quality": NaN,
-        "diversity": 0.2216,
-        "consistency": 0.5
+        "content_volume": 0.6908267270668177,
+        "engagement": null,
+        "quality": null,
+        "diversity": 0.2208,
+        "consistency": null
       },
       {
         "platform": "youtube",
-        "content_volume": 0.8927335640138409,
+        "content_volume": 0.5368063420158551,
         "engagement": 1.0,
         "quality": 1.0,
-        "diversity": 0.0,
-        "consistency": 0.5
+        "diversity": 0.7389,
+        "consistency": null
       },
       {
         "platform": "spotify",
         "content_volume": 1.0,
-        "engagement": 0.06810743796144267,
-        "quality": 0.001336206896551724,
-        "diversity": 0.8622,
-        "consistency": 0.2387
+        "engagement": null,
+        "quality": null,
+        "diversity": null,
+        "consistency": null
       }
     ],
     "statistical_tests": {
@@ -78,84 +78,57 @@
         "platform_1": "apple",
         "platform_2": "youtube",
         "metric": "content_count",
-        "ks_statistic": 0.2,
-        "ks_pvalue": 0.5661,
-        "cohens_d": 0.2985,
+        "n_1": 50,
+        "n_2": 50,
+        "ks_statistic": 0.12,
+        "ks_pvalue": 0.8693,
+        "cohens_d": -0.2724,
         "significant": false,
-        "p1_median": 272.0,
-        "p2_median": 258.0
-      },
-      "apple_vs_youtube_engagement_proxy": {
-        "platform_1": "apple",
-        "platform_2": "youtube",
-        "metric": "engagement_proxy",
-        "ks_statistic": 1.0,
-        "ks_pvalue": 0.0,
-        "cohens_d": -1.1426,
-        "significant": true,
-        "p1_median": 0.0,
-        "p2_median": 450083.0
+        "p1_median": 305.0,
+        "p2_median": 237.0
       },
       "apple_vs_spotify_content_count": {
         "platform_1": "apple",
         "platform_2": "spotify",
         "metric": "content_count",
+        "n_1": 50,
+        "n_2": 50,
         "ks_statistic": 0.2,
-        "ks_pvalue": 0.3959,
-        "cohens_d": 0.2954,
+        "ks_pvalue": 0.2719,
+        "cohens_d": -0.3019,
         "significant": false,
-        "p1_median": 272.0,
-        "p2_median": 289.0
-      },
-      "apple_vs_spotify_engagement_proxy": {
-        "platform_1": "apple",
-        "platform_2": "spotify",
-        "metric": "engagement_proxy",
-        "ks_statistic": 1.0,
-        "ks_pvalue": 0.0,
-        "cohens_d": -0.4769,
-        "significant": true,
-        "p1_median": 0.0,
-        "p2_median": 30654.0
+        "p1_median": 305.0,
+        "p2_median": 441.5
       },
       "youtube_vs_spotify_content_count": {
         "platform_1": "youtube",
         "platform_2": "spotify",
         "metric": "content_count",
-        "ks_statistic": 0.25,
-        "ks_pvalue": 0.3995,
-        "cohens_d": -0.0236,
+        "n_1": 50,
+        "n_2": 50,
+        "ks_statistic": 0.18,
+        "ks_pvalue": 0.3959,
+        "cohens_d": 0.2152,
         "significant": false,
-        "p1_median": 258.0,
-        "p2_median": 289.0
-      },
-      "youtube_vs_spotify_engagement_proxy": {
-        "platform_1": "youtube",
-        "platform_2": "spotify",
-        "metric": "engagement_proxy",
-        "ks_statistic": 0.7833,
-        "ks_pvalue": 0.0,
-        "cohens_d": 1.0518,
-        "significant": true,
-        "p1_median": 450083.0,
-        "p2_median": 30654.0
+        "p1_median": 237.0,
+        "p2_median": 441.5
       }
     },
     "platform_summary": {
       "apple": {
         "n_shows": 50,
-        "median_content_count": 272.0,
-        "median_engagement": 0.0
+        "median_content_count": 305.0,
+        "median_engagement": null
       },
       "youtube": {
-        "n_shows": 20,
-        "median_content_count": 258.0,
-        "median_engagement": 450083.0
+        "n_shows": 50,
+        "median_content_count": 237.0,
+        "median_engagement": 602005.5
       },
       "spotify": {
-        "n_shows": 30,
-        "median_content_count": 289.0,
-        "median_engagement": 30654.0
+        "n_shows": 50,
+        "median_content_count": 441.5,
+        "median_engagement": null
       }
     },
     "n_platforms": 3,

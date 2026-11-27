@@ -1,14 +1,3 @@
-"""
-ContentPulse — Part 2: Cross-Platform Comparison Analysis
-Compares podcast content signals across Spotify, YouTube, Apple Podcasts.
-
-Metrics compared:
-- Episode count distribution
-- Engagement signals (ratings, subscribers, views)
-- Content length and frequency patterns
-- Genre concentration (Herfindahl-Hirschman Index)
-- Platform "fingerprint" across 5 normalized dimensions
-"""
 import logging
 import numpy as np
 import pandas as pd
@@ -21,7 +10,6 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def normalize_platform_data(platform_data: dict) -> dict:
-    """Normalize raw platform data into comparable DataFrames."""
     dfs = {}
 
     if platform_data.get("apple"):
@@ -51,61 +39,60 @@ def normalize_platform_data(platform_data: dict) -> dict:
             "followers": "engagement_proxy",
             "chart_position": "quality_signal",
         })
-        df["quality_signal"] = 31 - df["quality_signal"]
+        if "quality_signal" in df.columns:
+            df["quality_signal"] = 31 - df["quality_signal"]
         df["platform"] = "spotify"
         dfs["spotify"] = df
 
     return dfs
 
 
+def _numeric(df: pd.DataFrame, col: str) -> pd.Series:
+    if col not in df.columns:
+        return pd.Series(dtype=float)
+    return pd.to_numeric(df[col], errors="coerce").dropna()
+
+
+def _median(df: pd.DataFrame, col: str):
+    s = _numeric(df, col)
+    return float(s.median()) if len(s) else None
+
+
 def compute_platform_fingerprint(dfs: dict) -> pd.DataFrame:
-    """
-    Compute 5-dimension platform fingerprint normalized to 0-1.
-    Dimensions: content_volume, engagement, quality, diversity, consistency
-    """
     fingerprints = []
     for platform, df in dfs.items():
-        content_vol = df["content_count"].median() if "content_count" in df.columns else 0
-        engagement = df["engagement_proxy"].median() if "engagement_proxy" in df.columns else 0
-        quality = df["quality_signal"].median() if "quality_signal" in df.columns else 0
-
-        if "genre" in df.columns:
-            genre_counts = df["genre"].value_counts()
-            total = genre_counts.sum()
-            hhi = sum((c / total) ** 2 for c in genre_counts.values)
-            diversity = 1 - hhi
+        genres = df["genre"].dropna() if "genre" in df.columns else pd.Series(dtype=object)
+        if len(genres):
+            shares = genres.value_counts(normalize=True)
+            diversity = round(float(1 - (shares ** 2).sum()), 4)
         else:
-            diversity = 0.5
+            diversity = np.nan
 
         if "release_frequency_days" in df.columns:
-            consistency = 1 / (1 + df["release_frequency_days"].std())
+            consistency = round(float(1 / (1 + df["release_frequency_days"].std())), 4)
         else:
-            consistency = 0.5
+            consistency = np.nan
 
         fingerprints.append({
             "platform": platform,
-            "content_volume_raw": content_vol,
-            "engagement_raw": engagement,
-            "quality_raw": quality,
-            "diversity": round(diversity, 4),
-            "consistency": round(consistency, 4),
+            "content_volume_raw": _median(df, "content_count"),
+            "engagement_raw": _median(df, "engagement_proxy"),
+            "quality_raw": _median(df, "quality_signal"),
+            "diversity": diversity,
+            "consistency": consistency,
         })
 
     fp_df = pd.DataFrame(fingerprints)
 
     for col in ["content_volume_raw", "engagement_raw", "quality_raw"]:
-        max_val = fp_df[col].max()
-        if max_val > 0:
-            fp_df[col.replace("_raw", "")] = fp_df[col] / max_val
-        else:
-            fp_df[col.replace("_raw", "")] = 0
+        values = pd.to_numeric(fp_df[col], errors="coerce")
+        fp_df[col.replace("_raw", "")] = values / values.max() if values.max() > 0 else np.nan
 
     return fp_df[["platform", "content_volume", "engagement",
                    "quality", "diversity", "consistency"]]
 
 
 def statistical_comparison(dfs: dict) -> dict:
-    """KS-test and effect sizes comparing distributions across platforms."""
     results = {}
     platforms = list(dfs.keys())
 
@@ -115,8 +102,8 @@ def statistical_comparison(dfs: dict) -> dict:
             pair_key = f"{p1}_vs_{p2}"
 
             for metric in ["content_count", "engagement_proxy"]:
-                s1 = dfs[p1][metric].dropna() if metric in dfs[p1].columns else pd.Series()
-                s2 = dfs[p2][metric].dropna() if metric in dfs[p2].columns else pd.Series()
+                s1 = _numeric(dfs[p1], metric)
+                s2 = _numeric(dfs[p2], metric)
 
                 if len(s1) < 3 or len(s2) < 3:
                     continue
@@ -129,6 +116,8 @@ def statistical_comparison(dfs: dict) -> dict:
                     "platform_1": p1,
                     "platform_2": p2,
                     "metric": metric,
+                    "n_1": int(len(s1)),
+                    "n_2": int(len(s2)),
                     "ks_statistic": round(float(ks_stat), 4),
                     "ks_pvalue": round(float(ks_pval), 4),
                     "cohens_d": round(float(cohens_d), 4),
@@ -141,7 +130,6 @@ def statistical_comparison(dfs: dict) -> dict:
 
 
 def run_cross_platform_analysis(platform_data: dict) -> dict:
-    """Run full cross-platform comparison pipeline."""
     dfs = normalize_platform_data(platform_data)
     if not dfs:
         logger.warning("No platform data available for comparison")
@@ -154,17 +142,15 @@ def run_cross_platform_analysis(platform_data: dict) -> dict:
     for platform, df in dfs.items():
         summary[platform] = {
             "n_shows": len(df),
-            "median_content_count": round(float(df["content_count"].median()), 1)
-            if "content_count" in df.columns else None,
-            "median_engagement": round(float(df["engagement_proxy"].median()), 1)
-            if "engagement_proxy" in df.columns else None,
+            "median_content_count": _median(df, "content_count"),
+            "median_engagement": _median(df, "engagement_proxy"),
         }
 
     fingerprint.to_csv(OUTPUT_DIR / "platform_fingerprint.csv", index=False)
     logger.info(f"\nPlatform Fingerprint:\n{fingerprint.to_string()}")
 
     return {
-        "fingerprint": fingerprint.to_dict(orient="records"),
+        "fingerprint": fingerprint.astype(object).where(fingerprint.notna(), None).to_dict(orient="records"),
         "statistical_tests": statistical,
         "platform_summary": summary,
         "n_platforms": len(dfs),

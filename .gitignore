@@ -7,3 +7,5 @@ data/outputs/
 mlruns.db
 .env
 .DS_Store
+.pytest_cache/
+mlruns/

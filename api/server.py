@@ -7,7 +7,6 @@ import json
 import logging
 from pathlib import Path
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
@@ -18,7 +17,6 @@ OUTPUT_DIR = Path("data/outputs")
 RESULTS_FILE = OUTPUT_DIR / "results.json"
 
 app = FastAPI(title="ContentPulse", description="Content Consumption Intelligence Dashboard")
-app.mount("/static", StaticFiles(directory="dashboard/static"), name="static")
 templates = Jinja2Templates(directory="dashboard/templates")
 
 
@@ -31,7 +29,7 @@ def load_results() -> dict:
 
 @app.get("/")
 async def index(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request, "index.html")
 
 
 @app.get("/api/causal")

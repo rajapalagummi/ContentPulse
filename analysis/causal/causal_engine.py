@@ -1,6 +1,6 @@
 """
 ContentPulse — Part 1: Causal Inference Engine
-Estimates causal effect of content diversity on 7-day return rate.
+Estimates causal effect of content diversity on 3-day return rate.
 
 Methods:
 1. Difference-in-Differences (DiD) — primary estimator
@@ -9,7 +9,7 @@ Methods:
 
 Treatment: high diversity session (genre entropy > median)
 Control: low diversity session (genre entropy <= median)
-Outcome: 7-day return rate
+Outcome: 3-day return rate
 """
 import logging
 import numpy as np
@@ -40,9 +40,9 @@ def test_parallel_trends(sessions_df: pd.DataFrame) -> dict:
     median_entropy = sessions_df["genre_entropy"].median()
     sessions_df["treatment"] = (sessions_df["genre_entropy"] > median_entropy).astype(int)
 
-    weekly = sessions_df.groupby(["week", "treatment"])["returned_7day"].mean().reset_index()
-    treat = weekly[weekly["treatment"] == 1]["returned_7day"].values
-    control = weekly[weekly["treatment"] == 0]["returned_7day"].values
+    weekly = sessions_df.groupby(["week", "treatment"])["returned_3day"].mean().reset_index()
+    treat = weekly[weekly["treatment"] == 1]["returned_3day"].values
+    control = weekly[weekly["treatment"] == 0]["returned_3day"].values
 
     min_len = min(len(treat), len(control))
     if min_len < 4:
@@ -62,7 +62,7 @@ def test_parallel_trends(sessions_df: pd.DataFrame) -> dict:
 
 def difference_in_differences(sessions_df: pd.DataFrame) -> dict:
     """
-    DiD estimator for causal effect of content diversity on 7-day return rate.
+    DiD estimator for causal effect of content diversity on 3-day return rate.
     Pre-period: first half of data. Post-period: second half.
     """
     sessions_df = sessions_df.copy()
@@ -74,7 +74,7 @@ def difference_in_differences(sessions_df: pd.DataFrame) -> dict:
     sessions_df["treatment"] = (sessions_df["genre_entropy"] > median_entropy).astype(int)
     sessions_df["did_interaction"] = sessions_df["post"] * sessions_df["treatment"]
 
-    groups = sessions_df.groupby(["treatment", "post"])["returned_7day"].agg(["mean", "count"])
+    groups = sessions_df.groupby(["treatment", "post"])["returned_3day"].agg(["mean", "count"])
 
     try:
         y_treat_post = groups.loc[(1, 1), "mean"]
@@ -86,8 +86,8 @@ def difference_in_differences(sessions_df: pd.DataFrame) -> dict:
         did_estimate = 0.0
         y_treat_post = y_treat_pre = y_ctrl_post = y_ctrl_pre = 0.0
 
-    n_treat = sessions_df[sessions_df["treatment"] == 1]["returned_7day"]
-    n_ctrl = sessions_df[sessions_df["treatment"] == 0]["returned_7day"]
+    n_treat = sessions_df[sessions_df["treatment"] == 1]["returned_3day"]
+    n_ctrl = sessions_df[sessions_df["treatment"] == 0]["returned_3day"]
     se = np.sqrt(n_treat.var() / len(n_treat) + n_ctrl.var() / len(n_ctrl))
     t_stat = did_estimate / (se + 1e-9)
     p_value = 2 * (1 - stats.norm.cdf(abs(t_stat)))
@@ -122,7 +122,7 @@ def propensity_score_matching(sessions_df: pd.DataFrame) -> dict:
 
     covariates = ["n_tracks", "session_duration_min", "skip_rate", "repeat_rate"]
     available = [c for c in covariates if c in df.columns]
-    df_clean = df[available + ["treatment", "returned_7day"]].dropna()
+    df_clean = df[available + ["treatment", "returned_3day"]].dropna()
 
     scaler = StandardScaler()
     X = scaler.fit_transform(df_clean[available])
@@ -149,9 +149,9 @@ def propensity_score_matching(sessions_df: pd.DataFrame) -> dict:
         return {"psm_ate": None, "psm_significant": None, "n_matched": 0}
 
     matched_ctrl_df = pd.DataFrame(matched_controls)
-    ate = treated["returned_7day"].mean() - matched_ctrl_df["returned_7day"].mean()
+    ate = treated["returned_3day"].mean() - matched_ctrl_df["returned_3day"].mean()
     t_stat, p_value = stats.ttest_ind(
-        treated["returned_7day"], matched_ctrl_df["returned_7day"]
+        treated["returned_3day"], matched_ctrl_df["returned_3day"]
     )
 
     result = {
@@ -172,8 +172,8 @@ def bayesian_ab_test(sessions_df: pd.DataFrame) -> dict:
     Posterior probability that high-diversity treatment > control.
     """
     median_entropy = sessions_df["genre_entropy"].median()
-    treat = sessions_df[sessions_df["genre_entropy"] > median_entropy]["returned_7day"]
-    ctrl = sessions_df[sessions_df["genre_entropy"] <= median_entropy]["returned_7day"]
+    treat = sessions_df[sessions_df["genre_entropy"] > median_entropy]["returned_3day"]
+    ctrl = sessions_df[sessions_df["genre_entropy"] <= median_entropy]["returned_3day"]
 
     n_treat_success = int(treat.sum())
     n_treat_total = int(len(treat))

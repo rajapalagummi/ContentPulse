@@ -1,11 +1,3 @@
-"""
-ContentPulse — Part 1 Data Layer
-Generates realistic streaming consumption data modeled on Last.fm listening patterns.
-Uses synthetic data with real statistical properties from public Last.fm research.
-
-Real Last.fm dataset: https://www.dtic.upf.edu/~ocelma/MusicRecommendationDataset/lastfm-1K.html
-Falls back to synthetic generation if dataset not downloaded.
-"""
 import os
 import json
 import logging
@@ -127,7 +119,7 @@ def build_sessions(events_df: pd.DataFrame,
         prev_time = None
 
         for _, row in group.iterrows():
-            if prev_time is None or (row["timestamp"] - prev_time).seconds / 60 > gap_minutes:
+            if prev_time is None or (row["timestamp"] - prev_time).total_seconds() / 60 > gap_minutes:
                 session_id += 1
             row_dict = row.to_dict()
             row_dict["session_id"] = f"{user_id}_s{session_id:04d}"
@@ -167,7 +159,7 @@ def compute_session_features(sessions_df: pd.DataFrame) -> pd.DataFrame:
                         if timedelta(days=1) <= (d - date) <= timedelta(days=3)]
         return int(len(future_dates) > 0)
 
-    agg["returned_7day"] = agg.apply(compute_3day_return, axis=1)
+    agg["returned_3day"] = agg.apply(compute_3day_return, axis=1)
     agg = agg.drop(columns=["genres"])
     logger.info(f"Computed features for {len(agg)} sessions")
     return agg
